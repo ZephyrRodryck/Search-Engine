@@ -349,6 +349,67 @@ describe('SearXNGAdapter.search', () => {
   });
 });
 
+describe('SearXNGAdapter — Basic Auth (SEARXNG_API_KEY)', () => {
+  const API_KEY = 'test-secret-key';
+  const expectedAuth = 'Basic ' + Buffer.from(`api:${API_KEY}`).toString('base64');
+  const authedAdapter = new SearXNGAdapter(BASE_URL, 200, API_KEY);
+  const unauthAdapter = new SearXNGAdapter(BASE_URL, 200, '');
+
+  it('sends Authorization header on /search when API key is set', async () => {
+    nock(BASE_URL)
+      .matchHeader('authorization', expectedAuth)
+      .get('/search')
+      .query(true)
+      .reply(200, { results: [], suggestions: [], answers: [], infoboxes: [] });
+
+    const res = await authedAdapter.search({ q: 'test', page: 1, category: 'general', safe: 1 });
+    expect(res.results).toEqual([]);
+  });
+
+  it('sends Authorization header on /autocompleter when API key is set', async () => {
+    nock(BASE_URL)
+      .matchHeader('authorization', expectedAuth)
+      .get('/autocompleter')
+      .query(true)
+      .reply(200, ['typescript', 'typedoc']);
+
+    const suggestions = await authedAdapter.suggestions('type');
+    expect(suggestions).toContain('typescript');
+  });
+
+  it('sends Authorization header on health check when API key is set', async () => {
+    nock(BASE_URL)
+      .matchHeader('authorization', expectedAuth)
+      .get('/')
+      .reply(200);
+
+    const result = await authedAdapter.healthCheck();
+    expect(result.reachable).toBe(true);
+  });
+
+  it('does not send Authorization header when no API key is configured', async () => {
+    // matchHeader returns false when header is absent (val is undefined), causing nock
+    // to reject the interceptor if auth IS present — so reaching .reply proves no auth.
+    nock(BASE_URL)
+      .matchHeader('authorization', (val: string | undefined) => !val)
+      .get('/search')
+      .query(true)
+      .reply(200, { results: [], suggestions: [], answers: [], infoboxes: [] });
+
+    const res = await unauthAdapter.search({ q: 'test', page: 1, category: 'general', safe: 1 });
+    expect(res.results).toEqual([]);
+  });
+
+  it('returns 401 error body when SearXNG gateway rejects credentials', async () => {
+    nock(BASE_URL).get('/search').query(true).reply(401, 'Unauthorized');
+
+    // 401 is < 500, so it falls through to the 502 INVALID_PROVIDER_RESPONSE path
+    await expect(
+      authedAdapter.search({ q: 'test', page: 1, category: 'general', safe: 1 }),
+    ).rejects.toThrow();
+  });
+});
+
 describe('SearXNGAdapter.suggestions', () => {
   it('parses DuckDuckGo OpenSearch format', async () => {
     nock(BASE_URL)

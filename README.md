@@ -23,36 +23,63 @@ The goal is a production-minded personal search platform that demonstrates:
 
 ## Current Architecture
 
+### Local development
+
 ```
-Browser (Next.js frontend, port 3000)
+Browser (Next.js, port 3000)
   |
   v
-Node.js / Express API (port 3001)   <-- apps/api/
+Express API (port 3001)  ←── apps/api/
   |
   v
-SearXNG (Docker container, port 8080)
+SearXNG (Docker, 127.0.0.1:8080)
   |
   v
-External Search Providers (Google, DuckDuckGo, Bing, etc.)
+External Search Providers (DuckDuckGo, Bing, etc.)
 ```
 
-### Docker Compose (all services)
+SearXNG is bound to `127.0.0.1:8080` — not reachable from the network. No auth required locally.
+
+### Production (Render)
+
+```
+Browser
+  |
+  v
+Next.js (search-engine-web.onrender.com)
+  |
+  v
+Express API (search-engine-api.onrender.com)
+  |  Authorization: Basic api:<SEARXNG_API_KEY>
+  v
+nginx (search-engine-searxng.onrender.com, $PORT)
+  |  (unauthenticated requests → 401)
+  v
+SearXNG (127.0.0.1:8080, internal to container)
+  |
+  v
+External Search Providers
+```
+
+The SearXNG service runs nginx + SearXNG in one Docker container. nginx enforces HTTP Basic Auth on all routes (except `/health`). The public internet cannot reach SearXNG directly — every request must carry `Authorization: Basic api:<SEARXNG_API_KEY>`.
+
+### Docker Compose (local)
 
 ```
 docker-compose.yml
-├── searxng     — SearXNG federated search (port 8080)
-└── api         — Express API (port 3001), connects to searxng via search-net
+├── searxng  — SearXNG federated search (127.0.0.1:8080)
+└── api      — Express API (port 3001), connects via search-net
 ```
 
-Both services share the `search-net` bridge network. The API uses `SEARXNG_INTERNAL_URL=http://searxng:8080` for internal routing.
+Both services share the `search-net` bridge network. The API uses `SEARXNG_INTERNAL_URL=http://searxng:8080`.
 
-### Deployment (Render)
+### render.yaml services
 
-`render.yaml` defines two web services:
-- `search-engine-api` — Node.js, free tier, `apps/api/`
-- `search-engine-web` — Node.js, free tier, `apps/web/`
-
-**Note:** SearXNG requires a Docker service (Render paid plan). On the free tier, point `SEARXNG_INTERNAL_URL` at an externally-hosted SearXNG instance (Fly.io, Railway, or VPS). See `render.yaml` comments.
+| Service name | Type | Description |
+|---|---|---|
+| `search-engine-searxng` | Docker web | nginx reverse proxy + SearXNG, Basic Auth protected |
+| `search-engine-api` | Node.js web | Express API, proxies to SearXNG with auth |
+| `search-engine-web` | Node.js web | Next.js frontend |
 
 ---
 
@@ -200,13 +227,123 @@ npm run dev
 
 ---
 
+## Render Deployment (Free Tier)
+
+### Prerequisites
+
+- GitHub account with this repository pushed
+- [Render account](https://render.com) (free tier)
+- Python 3 on your local machine (for secret generation only)
+
+### Step 1 — Generate secrets
+
+Run these locally. Never commit the values.
+
+```powershell
+# SearXNG session secret (64-char hex)
+python3 -c "import secrets; print(secrets.token_hex(32))"
+
+# SearXNG API key — shared between the SearXNG service and the API (URL-safe, 32 bytes)
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Keep both values. You will enter them in the Render dashboard.
+
+### Step 2 — Connect the repository
+
+1. Log in to [Render](https://render.com).
+2. Click **New → Blueprint**.
+3. Connect your GitHub account and select `ZephyrRodryck/Search-Engine`.
+4. Render reads `render.yaml` and shows three services. Click **Apply**.
+
+### Step 3 — Set environment variables
+
+After Render creates the services, set all `sync: false` variables in the dashboard for each service. Go to each service → **Environment**.
+
+#### `search-engine-searxng`
+
+| Variable | Value |
+|---|---|
+| `SEARXNG_SECRET` | The 64-char hex secret from Step 1 |
+| `SEARXNG_API_KEY` | The URL-safe key from Step 1 |
+| `SEARXNG_BASE_URL` | `https://search-engine-searxng.onrender.com/` |
+
+#### `search-engine-api`
+
+| Variable | Value |
+|---|---|
+| `SEARXNG_INTERNAL_URL` | `https://search-engine-searxng.onrender.com` |
+| `SEARXNG_API_KEY` | Same URL-safe key as above |
+| `FRONTEND_URL` | `https://search-engine-web.onrender.com` |
+
+#### `search-engine-web`
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | `https://search-engine-api.onrender.com` |
+| `API_URL` | `https://search-engine-api.onrender.com` |
+
+### Step 4 — Deployment order
+
+Deploy in this order to avoid failed health checks during first boot:
+
+1. **search-engine-searxng** — Wait for it to reach `Live` status.
+2. **search-engine-api** — Wait for it to reach `Live` status.
+3. **search-engine-web** — Deploys last; depends on the API URL being set.
+
+Trigger each deploy manually from the Render dashboard if `autoDeploy` hasn't fired.
+
+### Step 5 — Verify each service
+
+```
+# 1. SearXNG health (unauthenticated /health endpoint in nginx)
+curl https://search-engine-searxng.onrender.com/health
+# Expected: ok
+
+# 2. SearXNG — confirm Basic Auth is enforced
+curl https://search-engine-searxng.onrender.com/search?q=test&format=json
+# Expected: 401 Unauthorized
+
+# 3. API health check
+curl https://search-engine-api.onrender.com/api/health
+# Expected: {"status":"ok","searxng":"reachable",...}
+
+# 4. Full search
+curl "https://search-engine-api.onrender.com/api/search?q=typescript"
+# Expected: {"query":"typescript","results":[...]}
+
+# 5. Frontend
+# Open https://search-engine-web.onrender.com in a browser and run a search.
+```
+
+### Cold-start expectations
+
+Render free services sleep after ~15 minutes of inactivity. The first request after sleep:
+
+- SearXNG wakes in ~30–60 seconds.
+- The API wakes in ~10–20 seconds (but waits for SearXNG to be healthy).
+- The frontend wakes in ~5–10 seconds.
+
+The first search after a long idle period may time out or return a "Search provider is unavailable" error. This is expected. Reload the page and search again — services stay warm for subsequent requests.
+
+---
+
 ## Environment Variables
 
-### Root `.env` (SearXNG secret)
+### Root `.env` (local docker-compose)
 
 | Variable | Required | Description |
 |---|---|---|
 | `SEARXNG_SECRET` | Yes | SearXNG session secret key |
+| `SEARXNG_API_KEY` | No | Basic Auth password for SearXNG gateway (optional locally; leave empty) |
+
+### SearXNG Docker service (production only — `infra/searxng/`)
+
+| Variable | Required | Description |
+|---|---|---|
+| `SEARXNG_SECRET` | Yes | SearXNG session secret key |
+| `SEARXNG_API_KEY` | Yes | Basic Auth password for nginx gateway (must match API service) |
+| `SEARXNG_BASE_URL` | Yes | Full public URL of the SearXNG service, e.g. `https://search-engine-searxng.onrender.com/` |
 
 ### `apps/api/.env` (backend API)
 
@@ -214,7 +351,8 @@ npm run dev
 |---|---|---|
 | `PORT` | `3001` | API server port |
 | `NODE_ENV` | `development` | Environment |
-| `SEARXNG_INTERNAL_URL` | `http://localhost:8080` | SearXNG address (use `http://searxng:8080` in Docker) |
+| `SEARXNG_INTERNAL_URL` | `http://localhost:8080` | SearXNG address (use `http://searxng:8080` in Docker; production: full HTTPS URL) |
+| `SEARXNG_API_KEY` | *(empty)* | Basic Auth password for SearXNG gateway. Leave empty for local dev. Required in production. |
 | `FRONTEND_URL` | `http://localhost:3000` | Allowed CORS origin |
 | `RATE_LIMIT_WINDOW_MS` | `900000` | Rate limit window (15 min) |
 | `RATE_LIMIT_MAX` | `100` | Requests per window per IP |
@@ -440,6 +578,22 @@ Ensure SearXNG is running and `SEARXNG_INTERNAL_URL` matches its address. If the
 
 Ensure the backend is running on port 3001 and `NEXT_PUBLIC_API_URL=http://localhost:3001` is set in `apps/web/.env.local`.
 
+**Render: API returns "Search provider is unavailable" after a long idle period**
+
+Render free services sleep after ~15 minutes of inactivity. Wait 30–60 seconds and retry — this is expected cold-start behaviour.
+
+**Render: API health check shows SearXNG unreachable**
+
+Check that `SEARXNG_INTERNAL_URL` points to the correct SearXNG service URL and that `SEARXNG_API_KEY` is set identically in both the `search-engine-api` and `search-engine-searxng` services.
+
+**Render: SearXNG health check fails during first deploy**
+
+The Docker build includes nginx + SearXNG startup. The first boot can take 60–90 seconds. Render retries the health check; wait for it to settle before concluding it has failed.
+
+**Render: SearXNG returns 401 Unauthorized**
+
+`SEARXNG_API_KEY` on the API service does not match the value set on the SearXNG service. Update both to the same value and redeploy the API.
+
 ---
 
 ## Privacy
@@ -491,7 +645,9 @@ Ensure the backend is running on port 3001 and `NEXT_PUBLIC_API_URL=http://local
 - Video thumbnails depend on SearXNG engine availability — YouTube results typically include thumbnails; other engines may not.
 - The `map` and `science` categories depend on SearXNG engine availability and may return limited results.
 - Pagination shows only Prev/Next — the backend does not return a total result count.
-- `searxng/searxng:latest` is unpinned. Pin to a specific tag in production.
+- `searxng/searxng:latest` is unpinned in the Dockerfile. Pin to a specific tag (e.g. `searxng/searxng:2024.11.2`) once a stable release is confirmed.
+- Render free services sleep after ~15 minutes of inactivity. The first request after sleep may take 30–60 seconds or return a "Search provider is unavailable" error. Subsequent requests are fast.
+- There is no automatic wake-up mechanism. The first search after a long idle period is the cold-start request.
 - **Frontend dependency vulnerability**: `apps/web` has 2 prod vulnerabilities (1 high, 1 moderate) in PostCSS bundled inside Next.js (versions 9.3.4-canary.0 through 16.3.0). The only available `npm audit fix` requires upgrading to Next.js 16 canary, which is a breaking change. No code-level mitigation exists in Next.js 15. Track the Next.js stable release for the fix.
 
 ---

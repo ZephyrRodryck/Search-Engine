@@ -87,9 +87,16 @@ export class SearXNGAdapter implements SearchProvider {
   constructor(
     baseUrl = config.searxngInternalUrl,
     timeoutMs = config.searxng.timeoutMs,
+    apiKey = config.searxngApiKey,
   ) {
     this.timeoutMs = timeoutMs;
-    this.client = axios.create({ baseURL: baseUrl, timeout: timeoutMs });
+    this.client = axios.create({
+      baseURL: baseUrl,
+      timeout: timeoutMs,
+      // Send Basic Auth on every request when an API key is configured.
+      // The nginx gateway in production validates this against htpasswd (username: api).
+      ...(apiKey ? { auth: { username: 'api', password: apiKey } } : {}),
+    });
   }
 
   async search(params: SearchParams): Promise<SearchResponse> {

@@ -3,12 +3,33 @@
 #
 # Deploy with: Connect this repo to Render, then click "New Blueprint Instance".
 #
-# NOTE: SearXNG is a Docker service that cannot run on Render's free tier.
-# See README for SearXNG hosting options (Fly.io, Railway, or VPS).
-# Set SEARXNG_INTERNAL_URL in the api service env vars to your hosted SearXNG URL.
+# Three-service deployment:
+#   1. search-engine-searxng  — Docker web service (nginx + SearXNG, Basic Auth protected)
+#   2. search-engine-api      — Node.js web service (Express API)
+#   3. search-engine-web      — Node.js web service (Next.js frontend)
+#
+# Deployment order: deploy SearXNG first, then API, then web.
+# Set all sync:false env vars in the Render dashboard before the first deploy.
 
 services:
-  # Express API backend
+  # ── SearXNG (nginx reverse proxy + SearXNG, Basic Auth on $PORT) ─────────────
+  - type: web
+    name: search-engine-searxng
+    env: docker
+    plan: free
+    rootDir: infra/searxng
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health      # unauthenticated /health location in nginx
+    autoDeploy: true
+    envVars:
+      - key: SEARXNG_SECRET
+        sync: false               # generate: python3 -c "import secrets; print(secrets.token_hex(32))"
+      - key: SEARXNG_API_KEY
+        sync: false               # generate: python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+      - key: SEARXNG_BASE_URL
+        sync: false               # set to: https://search-engine-searxng.onrender.com/
+
+  # ── Express API backend ───────────────────────────────────────────────────────
   - type: web
     name: search-engine-api
     env: node
@@ -22,11 +43,13 @@ services:
       - key: NODE_ENV
         value: production
       - key: SEARXNG_INTERNAL_URL
-        sync: false   # set manually in Render dashboard: https://your-searxng.example.com
+        sync: false               # set to: https://search-engine-searxng.onrender.com
+      - key: SEARXNG_API_KEY
+        sync: false               # same value as the SearXNG service above
       - key: FRONTEND_URL
-        sync: false   # set after web service is deployed: https://search-engine-web.onrender.com
+        sync: false               # set to: https://search-engine-web.onrender.com
 
-  # Next.js frontend
+  # ── Next.js frontend ──────────────────────────────────────────────────────────
   - type: web
     name: search-engine-web
     env: node
@@ -38,6 +61,6 @@ services:
     autoDeploy: true
     envVars:
       - key: NEXT_PUBLIC_API_URL
-        sync: false   # set to api service URL: https://search-engine-api.onrender.com
+        sync: false               # set to: https://search-engine-api.onrender.com
       - key: API_URL
-        sync: false   # optional: same as NEXT_PUBLIC_API_URL unless api is on a private network
+        sync: false               # optional server-side URL; same value as NEXT_PUBLIC_API_URL unless on private network
