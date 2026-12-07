@@ -1,0 +1,20 @@
+use_default_settings: true
+
+general:
+  debug: false
+  instance_name: "My Personal Search"
+  contact_url: "https://github.com/ZephyrRodryck/Search-Engine"
+
+search:
+  safe_search: 1
+  autocomplete: "duckduckgo"
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "ultrasecretkey"
+  limiter: false
+  image_proxy: true
+  public_instance: false
+  method: "GET"
