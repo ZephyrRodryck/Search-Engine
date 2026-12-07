@@ -1,1 +1,24 @@
+# Environment variables — never commit secrets
 .env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# General build artifacts
+dist/
+build/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
