@@ -1,23 +1,49 @@
-
 services:
   searxng:
     image: searxng/searxng:latest
     container_name: personal-searxng
     restart: unless-stopped
-
     ports:
       - "127.0.0.1:8080:8080"
-
     volumes:
       - ./infra/searxng/config:/etc/searxng
-
     environment:
       - SEARXNG_BASE_URL=http://localhost:8080/
       - SEARXNG_SECRET=${SEARXNG_SECRET}
-
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/ || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 30s
+    networks:
+      - search-net
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: search-engine-api
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - SEARXNG_INTERNAL_URL=http://searxng:8080
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+    depends_on:
+      searxng:
+        condition: service_healthy
+    networks:
+      - search-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3001/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+networks:
+  search-net:
+    driver: bridge
