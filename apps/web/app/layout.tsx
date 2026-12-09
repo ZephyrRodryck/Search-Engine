@@ -2,13 +2,19 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: { default: 'Search Engine', template: '%s — Search Engine' },
-  description: 'A personal search engine powered by SearXNG.',
+  title: { default: 'Zephyr Search', template: '%s — Zephyr Search' },
+  description: 'Zephyr Search — private web search powered by SearXNG.',
 }
+
+// Runs before first paint: plays the intro once per browser session; no storage or no JS means no intro.
+const INTRO_SCRIPT = `try{var s=sessionStorage;document.documentElement.dataset.intro=s.getItem('zs-intro')?'skip':'play';s.setItem('zs-intro','1')}catch(e){}`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+      </head>
       <body>
         <a
           href="#main"

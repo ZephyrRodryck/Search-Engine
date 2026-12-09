@@ -40,3 +40,72 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Intro overlay: hidden unless the head script set data-intro; never intercepts input. */
+.zs-intro {
+  display: none;
+}
+
+html[data-intro='play'] .zs-intro,
+html[data-intro='done'] .zs-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  background: var(--bg);
+  pointer-events: none;
+}
+
+/* Safety net: fades out even if the app never hydrates. */
+html[data-intro='play'] .zs-intro {
+  animation: zs-intro-fallback 450ms ease 3s forwards;
+}
+
+html[data-intro='done'] .zs-intro {
+  animation: zs-intro-out 450ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.zs-intro__mark {
+  animation: zs-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.zs-intro__track {
+  width: 7rem;
+  height: 1px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.zs-intro__bar {
+  width: 40%;
+  height: 100%;
+  background: var(--fg);
+  animation: zs-sweep 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes zs-intro-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@keyframes zs-intro-fallback {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@keyframes zs-rise {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes zs-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zs-intro {
+    display: none !important;
+  }
+}

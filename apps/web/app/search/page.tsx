@@ -13,6 +13,7 @@ import { AnswerBox } from '@/components/results/AnswerBox'
 import { InfoBox } from '@/components/results/InfoBox'
 import { Pagination } from '@/components/results/Pagination'
 import { ResultsSkeleton } from '@/components/results/ResultsSkeleton'
+import { Wordmark } from '@/components/brand/Wordmark'
 import type { SearchCategory, TimeRange } from '@/types/api'
 
 // Next.js 15: searchParams is a Promise
@@ -23,7 +24,7 @@ interface PageProps {
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const sp = await searchParams
   const q = sp.q?.trim() ?? ''
-  return { title: q ? `${q} — Search` : 'Search' }
+  return { title: q || 'Search' }
 }
 
 const VALID_CATEGORIES = new Set(['general', 'images', 'videos', 'news', 'map', 'science'])
@@ -114,8 +115,8 @@ export default async function SearchPage({ searchParams }: PageProps) {
       {/* Top bar */}
       <header className="border-b border-[var(--border)] bg-[var(--bg)] px-4 py-3 md:px-8">
         <div className="mx-auto flex max-w-5xl items-center gap-4">
-          <a href="/" className="shrink-0 text-sm font-semibold text-[var(--fg)] hover:text-[var(--accent)] transition-colors" aria-label="Home">
-            Search Engine
+          <a href="/" className="shrink-0 text-sm font-semibold text-[var(--fg)] hover:text-[var(--accent)] transition-colors" aria-label="Zephyr Search home">
+            <Wordmark />
           </a>
           <div className="flex-1 max-w-xl">
             <SearchBar initialQuery={q} initialCategory={category} />

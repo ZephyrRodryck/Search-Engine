@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { SearchBar } from '@/components/search/SearchBar'
+import { Intro } from '@/components/brand/Intro'
+import { Wordmark } from '@/components/brand/Wordmark'
 
 export const metadata: Metadata = {
-  title: 'Search Engine',
-  description: 'Search the web with your personal search engine.',
+  description: 'Search the web privately with Zephyr Search.',
 }
 
 const SHORTCUTS = [
@@ -16,10 +17,11 @@ const SHORTCUTS = [
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 pb-32">
+      <Intro />
       <div className="w-full max-w-xl">
         <div className="mb-8 text-center">
           <h1 className="text-4xl font-semibold tracking-tight text-[var(--fg)]">
-            Search Engine
+            <Wordmark />
           </h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
             Private search, powered by SearXNG
