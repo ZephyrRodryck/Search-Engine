@@ -36,7 +36,7 @@ services:
     env: node
     plan: free
     rootDir: apps/api
-    buildCommand: npm install && npm run build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: node dist/index.js
     healthCheckPath: /api/health
     autoDeploy: true
@@ -56,7 +56,7 @@ services:
     env: node
     plan: free
     rootDir: apps/web
-    buildCommand: npm install && npm run build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /
     autoDeploy: true
