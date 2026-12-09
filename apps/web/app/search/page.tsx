@@ -70,7 +70,7 @@ async function Results({
           {code === 'SEARCH_PROVIDER_TIMEOUT'
             ? 'The search provider timed out. Please try again.'
             : code === 'SEARCH_PROVIDER_UNAVAILABLE' || code === 'SEARCH_PROVIDER_ERROR'
-              ? 'The search provider is currently unavailable.'
+              ? 'The search provider is waking up — please try again in a few seconds.'
               : code === 'TOO_MANY_REQUESTS'
                 ? 'Too many requests. Please wait a moment and try again.'
                 : message}

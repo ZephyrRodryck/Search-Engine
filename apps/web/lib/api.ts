@@ -33,7 +33,8 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError('SEARCH_PROVIDER_UNAVAILABLE', 'Search provider is unavailable', 503)
   }
   if (!res.ok) {
-    let code = 'UNKNOWN_ERROR'
+    // 502/503 from Render's load balancer (sleeping service) is non-JSON; treat as unavailable
+    let code = res.status === 502 || res.status === 503 ? 'SEARCH_PROVIDER_UNAVAILABLE' : 'UNKNOWN_ERROR'
     let message = `HTTP ${res.status}`
     try {
       const body = (await res.json()) as { error?: string; message?: string }
