@@ -27,6 +27,7 @@ outgoing:
 # Upstream disables most web engines by default, leaving DuckDuckGo alone — and it
 # CAPTCHAs datacenter IPs. Enable several independent engines so one block can't empty results.
 engines:
+  # General web
   - name: bing
     disabled: false
   - name: brave
@@ -34,3 +35,12 @@ engines:
   - name: mojeek
     inactive: false
     disabled: false
+  # Videos — bing_videos returns spam/off-topic content; YouTube is reliable
+  - name: bing_videos
+    disabled: true
+  - name: youtube
+    weight: 2
+  # Images — boost Bing images (consistent quality) above other image engines
+  - name: bing_images
+    disabled: false
+    weight: 2
