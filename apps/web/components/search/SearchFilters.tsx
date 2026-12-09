@@ -72,7 +72,7 @@ export function SearchFilters({ query }: Props) {
         title={safe === '1' ? 'Safe search on — click to turn off' : 'Safe search off — click to turn on'}
         className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors ${
           safe === '1'
-            ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
             : 'border-[var(--border)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
         }`}
       >

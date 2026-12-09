@@ -115,7 +115,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
       {/* Top bar */}
       <header className="border-b border-[var(--border)] bg-[var(--bg)] px-4 py-3 md:px-8">
         <div className="mx-auto flex max-w-5xl items-center gap-4">
-          <a href="/" className="shrink-0 text-sm font-semibold text-[var(--fg)] hover:text-[var(--accent)] transition-colors" aria-label="Zephyr Search home">
+          <a href="/" className="shrink-0 text-2xl leading-none text-[var(--fg)] transition-opacity hover:opacity-80" aria-label="Zephyr Search home">
             <Wordmark />
           </a>
           <div className="flex-1 max-w-xl">

@@ -2,7 +2,7 @@ use_default_settings: true
 
 general:
   debug: false
-  instance_name: "My Personal Search"
+  instance_name: "Zephyr Search"
   contact_url: "https://github.com/ZephyrRodryck/Search-Engine"
 
 search:
@@ -18,3 +18,19 @@ server:
   image_proxy: true
   public_instance: false
   method: "GET"
+
+# Render's free tier has a slow shared CPU; the 3s default drops engines that are merely slow.
+outgoing:
+  request_timeout: 6.0
+  max_request_timeout: 10.0
+
+# Upstream disables most web engines by default, leaving DuckDuckGo alone — and it
+# CAPTCHAs datacenter IPs. Enable several independent engines so one block can't empty results.
+engines:
+  - name: bing
+    disabled: false
+  - name: brave
+    disabled: false
+  - name: mojeek
+    inactive: false
+    disabled: false

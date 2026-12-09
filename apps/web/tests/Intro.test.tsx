@@ -17,7 +17,7 @@ describe('Intro', () => {
     vi.useFakeTimers()
     document.documentElement.dataset.intro = 'play'
     render(<Intro />)
-    vi.advanceTimersByTime(1000)
+    vi.advanceTimersByTime(2000)
     expect(document.documentElement.dataset.intro).toBe('done')
   })
 

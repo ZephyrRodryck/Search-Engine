@@ -100,9 +100,9 @@ export function SearchBar({ initialQuery = '', initialCategory = 'general', auto
 
   return (
     <div className="relative w-full" role="combobox" aria-expanded={showList} aria-haspopup="listbox">
-      <div className="flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] shadow-sm focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)] transition-colors">
+      <div className="flex items-center rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.35)] focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/25 transition-colors">
         <svg
-          className="ml-3 h-5 w-5 shrink-0 text-[var(--muted)]"
+          className="ml-4 h-5 w-5 shrink-0 text-[var(--muted)]"
           fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
           aria-hidden="true"
         >
@@ -121,7 +121,7 @@ export function SearchBar({ initialQuery = '', initialCategory = 'general', auto
           autoComplete="off"
           spellCheck={false}
           placeholder="Search…"
-          className="flex-1 bg-transparent py-3 pl-3 pr-2 text-base text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent py-3.5 pl-3 pr-2 text-base text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none"
           onChange={(e) => { setQuery(e.target.value); setOpen(true); setActiveIdx(-1) }}
           onKeyDown={onKeyDown}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -131,7 +131,7 @@ export function SearchBar({ initialQuery = '', initialCategory = 'general', auto
           type="button"
           aria-label="Submit search"
           onClick={() => submit(query)}
-          className="mr-2 rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] transition-colors"
+          className="mr-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors"
         >
           Search
         </button>
@@ -142,7 +142,7 @@ export function SearchBar({ initialQuery = '', initialCategory = 'general', auto
           id={listId}
           role="listbox"
           aria-label={showHistory ? 'Recent searches' : 'Search suggestions'}
-          className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)] shadow-lg"
+          className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_16px_40px_-16px_rgba(0,0,0,0.45)]"
         >
           {showHistory && (
             <li className="flex items-center justify-between px-4 py-1.5 text-xs text-[var(--muted)]" role="presentation">
@@ -165,7 +165,7 @@ export function SearchBar({ initialQuery = '', initialCategory = 'general', auto
               aria-selected={i === activeIdx}
               onMouseDown={() => { setQuery(s); submit(s) }}
               onMouseEnter={() => setActiveIdx(i)}
-              className={`flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm ${i === activeIdx ? 'bg-[var(--surface)]' : 'hover:bg-[var(--surface)]'}`}
+              className={`flex cursor-pointer items-center gap-2 px-4 py-2.5 text-sm ${i === activeIdx ? 'bg-[var(--surface-2)]' : 'hover:bg-[var(--surface-2)]'}`}
             >
               <svg className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                 {showHistory
