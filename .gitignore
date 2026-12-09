@@ -25,3 +25,8 @@ Thumbs.db
 
 # Graphify generated output
 graphify-out/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo

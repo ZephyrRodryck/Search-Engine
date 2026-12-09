@@ -94,7 +94,7 @@ export class SearXNGAdapter implements SearchProvider {
       baseURL: baseUrl,
       timeout: timeoutMs,
       // Send Basic Auth on every request when an API key is configured.
-      // The nginx gateway in production validates this against htpasswd (username: api).
+      // The Python auth proxy in production validates this (username: api).
       ...(apiKey ? { auth: { username: 'api', password: apiKey } } : {}),
     });
   }

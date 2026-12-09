@@ -16,9 +16,9 @@ export const config = {
   port: parseInt(process.env['PORT'] ?? '3001', 10),
   nodeEnv: process.env['NODE_ENV'] ?? 'development',
   searxngInternalUrl: requireInProd('SEARXNG_INTERNAL_URL', 'http://localhost:8080'),
-  // Optional: Basic Auth password for the SearXNG nginx gateway (production only).
+  // Basic Auth password for the SearXNG Python proxy (production only).
   // Leave unset in local dev (SearXNG is bound to 127.0.0.1 and needs no auth).
-  searxngApiKey: process.env['SEARXNG_API_KEY'] ?? '',
+  searxngApiKey: requireInProd('SEARXNG_API_KEY', ''),
   frontendUrl: requireInProd('FRONTEND_URL', 'http://localhost:3000'),
   version: '1.0.0',
   rateLimit: {

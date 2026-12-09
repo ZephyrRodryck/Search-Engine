@@ -61,7 +61,9 @@ SearXNG (127.0.0.1:8080, internal to container)
 External Search Providers
 ```
 
-The SearXNG service runs nginx + SearXNG in one Docker container. nginx enforces HTTP Basic Auth on all routes (except `/health`). The public internet cannot reach SearXNG directly — every request must carry `Authorization: Basic api:<SEARXNG_API_KEY>`.
+The SearXNG service runs a Python stdlib auth proxy + SearXNG (Granian) in one Docker container. The proxy enforces HTTP Basic Auth on all routes except `/health`. The public internet cannot reach SearXNG's internal Granian server (port 8080) — every request must carry `Authorization: Basic api:<SEARXNG_API_KEY>`.
+
+**Implementation note:** The official SearXNG image (Void Linux + glibc 2.41) has no package manager, so nginx cannot be installed. The auth proxy is a ~100-line Python script using only stdlib (`http.server`, `http.client`, `base64`, `hmac`), running in the existing Python 3.14 venv.
 
 ### Docker Compose (local)
 
@@ -224,6 +226,49 @@ npm run dev
 ```
 
 **Frontend URL:** http://localhost:3000
+
+---
+
+## SearXNG Docker Build (Local Validation)
+
+Before deploying to Render, verify the Docker image builds and runs correctly on your machine.
+
+```cmd
+REM Build from the repo root
+docker build -t searxng-test -f infra/searxng/Dockerfile infra/searxng
+
+REM Run with test credentials
+docker run -d --name searxng-test ^
+  -e PORT=10000 ^
+  -e SEARXNG_API_KEY=test-only-secret ^
+  -e SEARXNG_SECRET=test-only-secret ^
+  -p 10000:10000 searxng-test
+
+REM Check logs (SearXNG startup + proxy listening)
+docker logs searxng-test
+
+REM Verify health endpoint (expect 200 ok)
+curl -i http://localhost:10000/health
+
+REM Verify unauthenticated access is blocked (expect 401)
+curl -i http://localhost:10000/
+
+REM Verify authenticated access passes (expect 200 + SearXNG HTML)
+curl -i -u api:test-only-secret http://localhost:10000/
+
+REM Verify authenticated search returns JSON
+curl -i -u api:test-only-secret "http://localhost:10000/search?q=test&format=json"
+
+REM Clean up
+docker rm -f searxng-test
+```
+
+**Expected results:**
+- `/health` → 200 (no auth needed)
+- `/` without credentials → 401 Unauthorized
+- `/` with wrong credentials → 401 Unauthorized
+- `/` with valid credentials → 200 (SearXNG HTML)
+- `/search?q=test&format=json` with valid credentials → 200 JSON search results
 
 ---
 

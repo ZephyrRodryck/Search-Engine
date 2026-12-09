@@ -4,22 +4,23 @@
 # Deploy with: Connect this repo to Render, then click "New Blueprint Instance".
 #
 # Three-service deployment:
-#   1. search-engine-searxng  — Docker web service (nginx + SearXNG, Basic Auth protected)
+#   1. search-engine-searxng  — Docker web service (Python auth proxy + SearXNG)
 #   2. search-engine-api      — Node.js web service (Express API)
 #   3. search-engine-web      — Node.js web service (Next.js frontend)
 #
-# Deployment order: deploy SearXNG first, then API, then web.
-# Set all sync:false env vars in the Render dashboard before the first deploy.
+# IMPORTANT: Set ALL sync:false env vars in the Render dashboard BEFORE the first deploy.
+# NEXT_PUBLIC_API_URL in particular is baked into the JS bundle at build time —
+# if it is missing when npm run build runs, the frontend will fall back to localhost:3001.
 
 services:
-  # ── SearXNG (nginx reverse proxy + SearXNG, Basic Auth on $PORT) ─────────────
+  # ── SearXNG (Python auth proxy + SearXNG, Basic Auth on $PORT) ───────────────
   - type: web
     name: search-engine-searxng
     env: docker
     plan: free
     rootDir: infra/searxng
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /health      # unauthenticated /health location in nginx
+    healthCheckPath: /health      # unauthenticated endpoint served by proxy.py
     autoDeploy: true
     envVars:
       - key: SEARXNG_SECRET
