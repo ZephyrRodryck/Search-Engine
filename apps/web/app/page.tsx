@@ -28,8 +28,8 @@ export default function HomePage() {
       <div className="flex flex-1 flex-col items-center justify-center pb-16 pt-20">
         <div className="zs-rise w-full max-w-2xl">
           <div className="mb-10 text-center">
-            <p className="mb-7 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] py-1 pl-1 pr-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
-              <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[var(--accent-fg)]">Private</span>
+            <p className="mb-7 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
+              <span className="rounded-sm bg-[var(--accent)] px-1.5 py-0.5 text-[var(--accent-fg)]">Private</span>
               Search without being watched
             </p>
             <h1 className="text-6xl leading-[0.95] text-[var(--fg)] sm:text-7xl md:text-8xl">
@@ -47,7 +47,7 @@ export default function HomePage() {
               <a
                 key={category}
                 href={`/search?q=&category=${category}`}
-                className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-1.5 text-sm text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)]"
+                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-4 py-1.5 text-sm text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)]"
               >
                 {label}
               </a>
